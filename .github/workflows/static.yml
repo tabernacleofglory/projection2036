@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AppSheet to MySQL: Migration Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 
+    Chosen Palette: Warm Neutrals (Stone/Gray) with a strong Blue accent for calls to action and data.
+    Application Structure Plan: A single-page, scrolling dashboard structure. 1. Header with Verdict & KPIs. 2. 'Current State vs. Future Scale' section with interactive charts comparing current data volume with 10-year projections. 3. 'Core Risks' section, using an HTML/CSS diagram to visualize the critical concurrency problem. 4. 'Migration Plan' section using interactive tabs for each phase. This structure guides the user from the conclusion (The Verdict) -> the evidence (Data & Projections) -> the problem (Risks) -> the solution (The Plan), which is a logical flow for an executive report.
+    Visualization & Content Choices:
+    1.  Report Info: Top 4 Volume Datasets (Current). Goal: Inform on current scale. Viz: Bar Chart (Chart.js/Canvas). Interaction: Tooltips. Justification: Easy comparison of current table sizes.
+    2.  Report Info: USERS Table & HP Structure Growth (10-Year). Goal: Show change over time. Viz: Line Charts (Chart.js/Canvas). Interaction: Tooltips. Justification: Clearly visualizes exponential growth using the report's exact start/end numbers.
+    3.  Report Info: Devotion Tracker (10-Year). Goal: Show massive scale. Viz: Large "KPI Card" (HTML/Tailwind). Interaction: None. Justification: A chart is unnecessary; the number (36.5M) is the entire story.
+    4.  Report Info: Concurrency Risk (4 apps, 1 DB). Goal: Organize/Explain a technical concept. Viz: HTML/CSS diagram to visualize the critical concurrency problem.
+    5.  Report Info: Migration Action Plan (3 Phases). Goal: Organize sequential plan. Viz: Interactive Tabs (HTML/CSS/JS). Interaction: Click tabs to show/hide content. Justification: Breaks the solution into digestible, non-overwhelming steps.
+    -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .tab-button.active {
+            border-bottom-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .tab-button {
+            border-bottom-width: 2px;
+            border-bottom-color: transparent;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Custom styles for SQL output block */
+        #sqlOutput {
+            white-space: pre-wrap;
+            /* Allows long lines to wrap */
+            word-break: break-all;
+        }
+    </style>
+</head>
+
+<body class="bg-stone-50 text-stone-800">
+
+    <header class="bg-stone-900 text-white p-6 md:p-8 shadow-lg">
+        <div class="max-w-6xl mx-auto">
+            <h1 class="text-2xl md:text-4xl font-bold">AppSheet to MySQL: Data-First Executive Summary</h1>
+            <p class="text-lg md:text-xl text-stone-300 mt-1">November 2025</p>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 md:p-8">
+
+        <section id="kpi" class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-red-700 text-white p-6 rounded-lg shadow-xl flex flex-col justify-center items-center">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider">Verdict</h2>
+                    <div class="text-3xl md:text-5xl font-bold mt-2">MANDATORY MIGRATION</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h2 class="text-sm font-semibold text-stone-500 uppercase tracking-wider">Total Current Database Size</h2>
+                    <div class="text-5xl md:text-7xl font-bold text-blue-600 mt-2">≈100,000</div>
+                    <p class="text-lg text-stone-600">Total records across all spreadsheets</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="projections" class="mb-12">
+            <h2 class="text-3xl font-bold text-center mb-2">The "Why": Current State vs. Future Scale</h2>
+            <p class="text-xl text-stone-600 text-center mb-8">The system's data is projected to grow exponentially, making the current spreadsheet architecture unsustainable.</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Top 4 Current Volume Datasets</h3>
+                    <p class="text-sm text-stone-600 text-center mb-4">This chart shows the largest individual tables currently in use. These high-volume tables are the first to migrate to stabilize performance.</p>
+                    <div class="chart-container">
+                        <canvas id="currentDataChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col justify-center">
+                    <h3 class="text-xl font-semibold text-center">10-Year Projection: Devotion Tracker</h3>
+                    <p class="text-sm text-stone-600 text-center mb-4">The new Devotion Tracker app alone will generate an extreme volume of records, far exceeding the capacity of any spreadsheet.</p>
+                    <div class="text-center">
+                        <div class="text-7xl md:text-8xl font-bold text-red-600">36.5</div>
+                        <div class="text-4xl md:text-5xl font-semibold text-stone-700">Million Records</div>
+                        <p class="text-lg text-stone-600 mt-2">(Based on 10,000 users / 1 entry per day)</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-center">10-Year Projection: USERS Table</h3>
+                    <p class="text-sm text-stone-600 text-center mb-4">The core user base is projected to grow over 5x, from 12k to over 61k. A spreadsheet cannot efficiently manage identity for this many users.</p>
+                    <div class="chart-container">
+                        <canvas id="usersGrowthChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-center">10-Year Projection: HP Structure</h3>
+                    <p class="text-sm text-stone-600 text-center mb-4">The organizational structure of HP Groups is also projected to grow over 4x, making relational data management essential.</p>
+                    <div class="chart-container">
+                        <canvas id="hpGrowthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="risks" class="mb-12 bg-white p-6 md:p-8 rounded-lg shadow-lg">
+            <h2 class="text-3xl font-bold text-center mb-8">The "Risks": Concurrency & Scale</h2>
+            <p class="text-xl text-stone-600 text-center mb-8">Beyond scale, the greatest immediate risk is **data corruption** from multiple apps trying to write to the same file simultaneously.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+
+                <div>
+                    <h3 class="text-xl font-semibold text-red-600 mb-3">Current Risk: Concurrency Failure</h3>
+                    <p class="text-stone-700 mb-4">Four separate applications (HP, Volunteers, Devotion, Integration) are all reading and writing to the **same shared "Core Master DB" file**. This creates a "race condition" where apps overwrite each other, leading to sync failures, data loss, and corrupted records. This is the primary driver for Phase 1 of the migration.</p>
+
+                    <div class="w-full bg-stone-100 p-4 rounded-lg">
+                        <h4 class="font-semibold text-center mb-4">Architecture Visualization</h4>
+                        <div class="flex justify-around items-center">
+                            <div class="flex flex-col items-center">
+                                <span class="font-bold">HP App</span>
+                                <span class="text-4xl">📱</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="font-bold">Volunteers App</span>
+                                <span class="text-4xl">📱</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="font-bold">Devotion App</span>
+                                <span class="text-4xl">📱</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-center my-4">
+                            <div class="text-red-500 text-4xl font-bold">↘ ↙</div>
+                            <div class="text-red-500 text-4xl font-bold -ml-4">↙ ↘</div>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-4xl">📄</span>
+                            <span class="font-bold text-red-600">SINGLE SPREADSHEET</span>
+                            <span class="text-sm text-red-600">(High Risk of Corruption)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-semibold text-green-600 mb-3">Solution: MySQL Normalization</h3>
+                    <p class="text-stone-700 mb-4">A MySQL database is built for simultaneous connections. It locks individual rows during a write, forcing other apps to wait milliseconds for their turn. This ensures every transaction is completed safely, guaranteeing data integrity. This is the goal of Phase 1: Normalization.</p>
+
+                    <div class="w-full bg-stone-100 p-4 rounded-lg">
+                        <h4 class="font-semibold text-center mb-4">Architecture Visualization</h4>
+                        <div class="flex justify-around items-center">
+                            <div class="flex flex-col items-center">
+                                <span class="font-bold">HP App</span>
+                                <span class="text-4xl">📱</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="font-bold">Volunteers App</span>
+                                <span class="text-4xl">📱</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span class="font-bold">Devotion App</span>
+                                <span class="text-4xl">📱</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-center my-4">
+                            <div class="text-green-500 text-4xl font-bold">↘ ↙</div>
+                            <div class="text-green-500 text-4xl font-bold -ml-4">↙ ↘</div>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-4xl">🗄️</span>
+                            <span class="font-bold text-green-600">MySQL DATABASE</span>
+                            <span class="text-sm text-green-600">(Safe & Concurrent)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="plan" class="bg-white p-6 md:p-8 rounded-lg shadow-lg">
+            <h2 class="text-3xl font-bold text-center mb-8">The "How": Migration Action Plan</h2>
+            <p class="text-xl text-stone-600 text-center mb-8">The migration is structured in three phases, prioritizing risk elimination first (Phase 1) and scale-readiness last (Phase 3).</p>
+
+            <div>
+                <div class="border-b border-stone-200">
+                    <nav class="-mb-px flex space-x-6 justify-center" aria-label="Tabs">
+                        <button class="tab-button active py-4 px-1 text-center text-lg text-stone-500 hover:text-blue-600" data-tab="phase1">
+                            Phase 1: Normalization (CRITICAL)
+                        </button>
+                        <button class="tab-button py-4 px-1 text-center text-lg text-stone-500 hover:text-blue-600" data-tab="phase2">
+                            Phase 2: Stabilization & App Migration
+                        </button>
+                        <button class="tab-button py-4 px-1 text-center text-lg text-stone-500 hover:text-blue-600" data-tab="phase3">
+                            Phase 3: Scale Readiness
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="pt-8">
+                    <div id="tab-phase1" class="tab-content active">
+                        <h3 class="text-2xl font-semibold text-blue-600 mb-4">Goal: Eliminate Concurrency Risk</h3>
+                        <p class="text-lg text-stone-700 mb-6">This phase is the most critical. It establishes the central, shared <code class="bg-stone-200 px-1 py-0.5 rounded">USERS</code> table and other core reference tables. This **must** be completed before migrating individual apps to prevent data chaos.</p>
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                            <dl class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Key Tables/Data Type</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">USERS (All Apps Identity), Core Shared Master DB, HP_Groups, Reference Tables (Campuses, Ministries)</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Estimated Row Count</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">≈17,000+ rows</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Apps Affected</dt>
+                                    <dd class="mt-1 text-lg font-medium text-red-600">ALL (HP, Volunteers, Devotion, Integration)</dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <!-- NEW GEMINI SQL GENERATOR SECTION -->
+                        <div class="mt-8 pt-6 border-t border-stone-200">
+                            <h3 class="text-xl font-semibold mb-3 text-stone-700">Database Design Assistant ✨</h3>
+                            <p class="text-sm text-stone-600 mb-4">Use the Gemini API to instantly generate optimized SQL (DDL) recommendations for the critical <code class="bg-stone-200 px-1 py-0.5 rounded">USERS</code> table based on projected scale and best practices.</p>
+
+                            <button id="generateSqlButton" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-150">
+                                Generate Recommended SQL Schema ✨
+                            </button>
+
+                            <div id="sqlOutputContainer" class="mt-4 hidden">
+                                <h4 class="font-semibold text-stone-800 mb-2">Generated MySQL DDL:</h4>
+                                <pre id="sqlOutput" class="bg-stone-900 text-green-300 p-4 rounded-lg text-sm overflow-x-auto"></pre>
+                            </div>
+                            <div id="loadingIndicator" class="mt-4 text-blue-600 font-semibold hidden">
+                                Generating optimized DDL...
+                            </div>
+                        </div>
+                        <!-- END GEMINI SECTION -->
+
+                    </div>
+                    <div id="tab-phase2" class="tab-content">
+                        <h3 class="text-2xl font-semibold text-blue-600 mb-4">Goal: Migrate High-Volume Transactional Logs</h3>
+                        <p class="text-lg text-stone-700 mb-6">Once the normalized foundation (Phase 1) is in place, we can migrate the largest existing transactional datasets. This moves app-specific data (like service attendance and placement logs) into the new database, enabling performance gains.</p>
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                            <dl class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Key Tables/Data Type</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">HP Reports Log, Service Attendance Log, Next Step Call & Placement Log (Integration)</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Estimated Row Count</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">≈63,000+ rows</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Apps Affected</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">HP App, TG Integration App, Finance App</dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+                    <div id="tab-phase3" class="tab-content">
+                        <h3 class="text-2xl font-semibold text-blue-600 mb-4">Goal: Prepare for Long-Term, High-Velocity Transactional and User Growth</h3>
+                        <p class="text-lg text-stone-700 mb-6">This final phase focuses on implementing high-velocity tables like the <code class="bg-stone-200 px-1 py-0.5 rounded">Devotion Tracker</code>, and optimizing the database for continuous, high-volume transactional growth and the quarterly increase of new users/leaders, ensuring the system is ready for 10-year scale.</p>
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                            <dl class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Key Tables/Data Type</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">Devotion Tracker (36.5M Proj. Rows)</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Estimated Row Count</dt>
+                                    <dd class="mt-1 text-lg font-medium text-red-600">36.5 Million (10-Year Projected)</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-semibold text-stone-500 uppercase">Apps Affected</dt>
+                                    <dd class="mt-1 text-lg font-medium text-stone-900">Devotion Tracker, HP App, Volunteers App, Integration App</dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-800 text-stone-300 p-8 mt-12">
+        <div class="max-w-6xl mx-auto text-center">
+            <p>&copy; 2025 | Database Migration Proposal</p>
+        </div>
+    </footer>
+
+    <script>
+        // API Configuration
+        const apiKey = ""; // Canvas will provide this if empty
+        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+
+        // Function to handle API calls with exponential backoff
+        async function callGeminiApiWithBackoff(payload, maxRetries = 5) {
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(`${apiUrl}?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    // Handle rate limiting (429) with exponential backoff
+                    if (response.status === 429 && attempt < maxRetries - 1) {
+                        const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue; // Retry
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("API response text is empty.");
+                    return text;
+
+                } catch (error) {
+                    console.error(`Attempt ${attempt + 1} failed:`, error);
+                    if (attempt === maxRetries - 1) throw error;
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // Helper functions for chart data generation (existing code)
+            const chartHelpers = {
+                generateGrowthData: (start, end, years) => {
+                    const data = [];
+                    const growthFactor = Math.pow(end / start, 1 / years);
+                    for (let i = 0; i <= years; i++) {
+                        data.push(Math.round(start * Math.pow(growthFactor, i)));
+                    }
+                    return data;
+                },
+                getChartLabels: (years) => {
+                    const labels = [];
+                    for (let i = 0; i <= years; i++) {
+                        labels.push(`Year ${i}`);
+                    }
+                    return labels;
+                }
+            };
+
+            // Initializes the chart showing current top volume datasets (existing code)
+            const initCurrentDataChart = () => {
+                const ctx = document.getElementById('currentDataChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Financial Log (24.6k)', 'HP Attendance Log (20.5k)', 'Next Step Call Log (19k+)', 'Core Shared DB (3.1k)'],
+                        datasets: [{
+                            label: 'Current Records (Rows)',
+                            data: [24561, 20482, 19000, 3121],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(34, 197, 94, 0.7)',
+                                'rgba(239, 68, 68, 0.7)',
+                                'rgba(249, 115, 22, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(34, 197, 94, 1)',
+                                'rgba(239, 68, 68, 1)',
+                                'rgba(249, 115, 22, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += context.parsed.y.toLocaleString() + ' rows';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Records'
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            // Initializes the chart showing 10-year projected user growth (existing code)
+            const initUsersGrowthChart = () => {
+                const ctx = document.getElementById('usersGrowthChart').getContext('2d');
+                const years = 10;
+                const startUsers = 12000;
+                const endUsers = 61878;
+                const labels = chartHelpers.getChartLabels(years);
+                const data = chartHelpers.generateGrowthData(startUsers, endUsers, years);
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Projected Users',
+                            data: data,
+                            fill: true,
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return ` Projected Users: ${context.parsed.y.toLocaleString()}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Total Users'
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            // Initializes the chart showing 10-year projected HP Group growth (existing code)
+            const initHpGrowthChart = () => {
+                const ctx = document.getElementById('hpGrowthChart').getContext('2d');
+                const years = 10;
+                const startGroups = 5000;
+                const endGroups = 22187;
+                const labels = chartHelpers.getChartLabels(years);
+                const data = chartHelpers.generateGrowthData(startGroups, endGroups, years);
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Projected HP Groups',
+                            data: data,
+                            fill: true,
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return ` Projected Groups: ${context.parsed.y.toLocaleString()}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Total HP Groups'
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            // Sets up the interactive tab system for the migration plan (existing code)
+            const setupTabs = () => {
+                const tabs = document.querySelectorAll('.tab-button');
+                const contents = document.querySelectorAll('.tab-content');
+
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const target = tab.getAttribute('data-tab');
+
+                        tabs.forEach(t => t.classList.remove('active'));
+                        contents.forEach(c => c.classList.remove('active'));
+
+                        tab.classList.add('active');
+                        const targetContent = document.getElementById(`tab-${target}`);
+                        if (targetContent) {
+                            targetContent.classList.add('active');
+                        }
+                    });
+                });
+            };
+
+            // Function to generate the recommended SQL schema using Gemini API (NEW)
+            const generateSchema = async () => {
+                const button = document.getElementById('generateSqlButton');
+                const loadingIndicator = document.getElementById('loadingIndicator');
+                const outputContainer = document.getElementById('sqlOutputContainer');
+                const sqlOutput = document.getElementById('sqlOutput');
+
+                // UI state: Disable button, show loading
+                button.disabled = true;
+                button.classList.remove('bg-blue-600');
+                button.classList.add('bg-stone-500');
+                loadingIndicator.classList.remove('hidden');
+                outputContainer.classList.add('hidden');
+                sqlOutput.textContent = '';
+
+                const systemPrompt = "You are a senior MySQL Database Administrator. Your task is to generate clean, optimized, and standards-compliant DDL (Data Definition Language - CREATE TABLE) statements. Use appropriate data types (e.g., VARCHAR, INT, TIMESTAMP, BOOLEAN), constraints (NOT NULL, UNIQUE), and indexes for performance at scale. Respond ONLY with the SQL code block. Do not add any conversational text.";
+                const userQuery = `Generate the most efficient MySQL DDL (CREATE TABLE statement) for a table named USERS. It needs to be optimized for lookups and joins, handle 60,000+ records, and should include columns for: UserID (Primary Key), FirstName, LastName, Email (unique), HP_GroupID (Foreign Key), and DateJoined (datetime). Use InnoDB engine.`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{
+                            text: userQuery
+                        }]
+                    }],
+                    systemInstruction: {
+                        parts: [{
+                            text: systemPrompt
+                        }]
+                    },
+                };
+
+                try {
+                    const responseText = await callGeminiApiWithBackoff(payload);
+
+                    // Clean up the response (remove Markdown fences if present)
+                    let sqlCode = responseText.trim();
+                    if (sqlCode.startsWith('```sql')) {
+                        sqlCode = sqlCode.substring('```sql'.length).trim();
+                    }
+                    if (sqlCode.endsWith('```')) {
+                        sqlCode = sqlCode.substring(0, sqlCode.length - '```'.length).trim();
+                    }
+
+                    sqlOutput.textContent = sqlCode;
+                    outputContainer.classList.remove('hidden');
+
+                } catch (error) {
+                    sqlOutput.textContent = `-- Error: Failed to generate SQL schema due to an API error. Check the console for details.`;
+                    outputContainer.classList.remove('hidden');
+                    console.error("Gemini API call failed:", error);
+                } finally {
+                    // UI state: Re-enable button, hide loading
+                    loadingIndicator.classList.add('hidden');
+                    button.disabled = false;
+                    button.classList.remove('bg-stone-500');
+                    button.classList.add('bg-blue-600');
+                }
+            };
+
+            // Initialize all components
+            initCurrentDataChart();
+            initUsersGrowthChart();
+            initHpGrowthChart();
+            setupTabs();
+
+            // Attach event listener for the new Gemini button
+            const generateSqlButton = document.getElementById('generateSqlButton');
+            if (generateSqlButton) {
+                generateSqlButton.addEventListener('click', generateSchema);
+            }
+        });
+    </script>
+</body>
+
+</html>
